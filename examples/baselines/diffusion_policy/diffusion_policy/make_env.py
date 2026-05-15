@@ -6,6 +6,12 @@ from mani_skill.vector.wrappers.gymnasium import ManiSkillVectorEnv
 from mani_skill.utils.wrappers import RecordEpisode, FrameStack, CPUGymWrapper
 
 
+def _cpu_frame_stack(env, obs_horizon):
+    if hasattr(gym.wrappers, "FrameStack"):
+        return gym.wrappers.FrameStack(env, obs_horizon)
+    return gym.wrappers.FrameStackObservation(env, stack_size=obs_horizon)
+
+
 def make_eval_envs(env_id, num_envs: int, sim_backend: str, env_kwargs: dict, other_kwargs: dict, video_dir: Optional[str] = None, wrappers: list[gym.Wrapper] = []):
     """Create vectorized environment for evaluation and/or recording videos.
     For CPU vectorized environments only the first parallel environment is used to record videos.
@@ -28,7 +34,7 @@ def make_eval_envs(env_id, num_envs: int, sim_backend: str, env_kwargs: dict, ot
                 env = CPUGymWrapper(env, ignore_terminations=True, record_metrics=True)
                 if video_dir:
                     env = RecordEpisode(env, output_dir=video_dir, save_trajectory=False, info_on_video=True, source_type="diffusion_policy", source_desc="diffusion_policy evaluation rollout")
-                env = gym.wrappers.FrameStack(env, other_kwargs['obs_horizon'])
+                env = _cpu_frame_stack(env, other_kwargs['obs_horizon'])
                 env.action_space.seed(seed)
                 env.observation_space.seed(seed)
                 return env

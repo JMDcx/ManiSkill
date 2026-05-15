@@ -414,5 +414,6 @@ if __name__ == "__main__":
         # Checkpoint
         if args.save_freq is not None and iteration % args.save_freq == 0:
             save_ckpt(run_name, str(iteration))
+    save_ckpt(run_name, "final")
     envs.close()
     writer.close()

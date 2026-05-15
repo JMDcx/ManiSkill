@@ -38,13 +38,23 @@ def evaluate(n: int, agent, eval_envs, device, sim_backend: str):
 
             if truncated.any():
                 assert truncated.all() == truncated.any(), "all episodes should truncate at the same time for fair evaluation with other algorithms"
-                if isinstance(info["final_info"], dict):
-                    for k, v in info["final_info"]["episode"].items():
-                        eval_metrics[k].append(v.float().cpu().numpy())
-                else:
-                    for final_info in info["final_info"]:
-                        for k, v in final_info["episode"].items():
+                if "final_info" in info:
+                    if isinstance(info["final_info"], dict):
+                        for k, v in info["final_info"]["episode"].items():
+                            if hasattr(v, "float"):
+                                v = v.float().cpu().numpy()
                             eval_metrics[k].append(v)
+                    else:
+                        for final_info in info["final_info"]:
+                            for k, v in final_info["episode"].items():
+                                eval_metrics[k].append(v)
+                elif "episode" in info:
+                    for k, v in info["episode"].items():
+                        eval_metrics[k].append(v)
+                else:
+                    raise KeyError(
+                        "Evaluation info does not contain 'final_info' or 'episode'"
+                    )
                 eps_count += eval_envs.num_envs
     agent.train()
     for k in eval_metrics.keys():
